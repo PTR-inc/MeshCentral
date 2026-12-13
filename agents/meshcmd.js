@@ -40,6 +40,7 @@ var membershipIPv6 = 'FF02:0:0:0:0:0:0:FE';
 var settings = null;
 var meshCmdVersion = '***Mesh*Cmd*Version***'; // Dynamically replaced with MeshCentral version
 var amtLms = null, amtMei = null, amtMeiState = null;
+var lmsSetupTimer = null, kvmPollTimer = null;
 var wsstack = null, amtstack = null;
 var oswsstack = null, osamtstack = null;
 var amtMeiTmpState = null;
@@ -1726,10 +1727,10 @@ function startLms(func, lmscommander, tag) {
         if (lmscommander === true) { //settings.noconsole !== true) {
             startMeshCommanderLms();
             //console.log("LMS started, MeshCommander on HTTP/16994.");
-            tempTimer = setTimeout(function () { delete tempTimer; setupMeiOsAdmin(func, 2, tag); }, 100);
+            lmsSetupTimer = setTimeout(function () { lmsSetupTimer = null; setupMeiOsAdmin(func, 2, tag); }, 100);
         } else {
             //console.log('LME connection failed: ' + JSON.stringify(e));
-            tempTimer = setTimeout(function () { delete tempTimer; setupMeiOsAdmin(func, 0, tag); }, 100);
+            lmsSetupTimer = setTimeout(function () { lmsSetupTimer = null; setupMeiOsAdmin(func, 0, tag); }, 100);
         }
         this.promise._res();
     });
@@ -1755,12 +1756,10 @@ function startLms(func, lmscommander, tag) {
         if (settings.noconsole !== true) {
             startMeshCommanderLms();
             //console.log("LMS started, MeshCommander on HTTP/16994.");
-            tempTimer = setTimeout(function () { delete tempTimer; setupMeiOsAdmin(func, 2, tag); }, 100);
-            //console.logReferenceCount(tempTimer);
+            lmsSetupTimer = setTimeout(function () { lmsSetupTimer = null; setupMeiOsAdmin(func, 2, tag); }, 100);
         } else {
             //console.log("LMS started.");
-            tempTimer = setTimeout(function () { delete tempTimer; setupMeiOsAdmin(func, 1, tag); }, 100);
-            //console.logReferenceCount(tempTimer);
+            lmsSetupTimer = setTimeout(function () { lmsSetupTimer = null; setupMeiOsAdmin(func, 1, tag); }, 100);
         }
 
     });
@@ -1850,7 +1849,7 @@ function setupMeiOsAdmin(func, state, tag) {
                 try { for (var i in x.Versions) { if (x.Versions[i].Description == 'AMT') amtver = parseInt(x.Versions[i].Version.split('.')[0]); } } catch (e) { }
                 if ((amtver != null) && (amtver >= 12)) {
                     kvmGetData('skip'); // Clear any previous data, this is a dummy read to about handling old data.
-                    tempTimer = setInterval(function () { kvmGetData(); }, 2000); // Start polling for KVM data.
+                    kvmPollTimer = setInterval(function () { kvmGetData(); }, 2000); // Start polling for KVM data.
                     kvmSetData(JSON.stringify({ action: 'restart', ver: 1 })); // Send a restart command to advise the console if present that MicroLMS just started.
                 }
             });
